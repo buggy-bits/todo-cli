@@ -1,0 +1,29 @@
+# Go binary files
+/bin/
+/obj/
+
+# Dependency directories
+/vendor/
+
+# Go workspace file
+.go_workspace
+
+# Go modules files (when using modules)
+go.sum
+
+# IDE and editor specific files
+.idea/
+.vscode/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Log files
+*.log
+
+# Coverage output
+*.out
+
+# Test and build artifacts
+*.test
