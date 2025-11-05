@@ -27,3 +27,4 @@ Thumbs.db
 
 # Test and build artifacts
 *.test
+*.exe

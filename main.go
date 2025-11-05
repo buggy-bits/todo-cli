@@ -34,8 +34,8 @@ func main() {
 	argsWithoutProg := os.Args[1:]
 	operation := argsWithoutProg[0] // add, complete, delete, list, todos
 
-	// Temporarly store data in memory here
-	todos := TodoList{}
+    // Temporarily store data in memory here
+    todos := TodoList{}
 	storage := NewStorage[TodoList](dbPath)
 	// Load the actual database file
 	if err := storage.Load(&todos); err != nil {
@@ -46,7 +46,11 @@ func main() {
 	switch operation {
 	case "add":
 		// add todo to storage
-		title := strings.Join(os.Args[2:], " ")
+        if len(argsWithoutProg) < 2 {
+            fmt.Println("Error: 'add' requires a title string.")
+            return
+        }
+        title := strings.Join(argsWithoutProg[1:], " ")
 		if title == "" {
 			fmt.Println("Error: 'add' requires a title string.")
 			return
@@ -59,16 +63,27 @@ func main() {
 		}
 		fmt.Println("Todo added.")
 
-	case "complete":
-		// Mark the todo as completed. not delete, just complete
-		idx, _ := strconv.Atoi(argsWithoutProg[1])
-		todos.MarkComplete(idx)
-		// save to file
-		if err := storage.Save(todos); err != nil {
-			fmt.Println("Error saving todos:", err)
-			os.Exit(1)
-		}
-		fmt.Println("Todo marked as completed.")
+    case "complete":
+        // Mark the todo as completed by id
+        if len(argsWithoutProg) < 2 {
+            fmt.Println("Error: 'complete' requires the todo id.")
+            return
+        }
+        id, err := strconv.Atoi(argsWithoutProg[1])
+        if err != nil || id <= 0 {
+            fmt.Println("Error: Invalid id. Please provide a positive number.")
+            return
+        }
+        if err := todos.MarkComplete(id); err != nil {
+            fmt.Println("Error:", err)
+            return
+        }
+        // save to file
+        if err := storage.Save(todos); err != nil {
+            fmt.Println("Error saving todos:", err)
+            os.Exit(1)
+        }
+        fmt.Println("Todo marked as completed.")
 
 	case "list":
 		// List all todos - both completed and incomplete
@@ -81,24 +96,23 @@ func main() {
 	case "delete":
 		// Delete todo from the record
 		if len(argsWithoutProg) < 2 {
-			fmt.Println("Error: 'delete' requires the todo index.")
+            fmt.Println("Error: 'delete' requires the todo id.")
 			return
 		}
 
-		idxStr := argsWithoutProg[1]
-		idx, err := strconv.Atoi(idxStr)
+		idStr := argsWithoutProg[1]
+		id, err := strconv.Atoi(idStr)
 		if err != nil {
-			fmt.Println("Error: Invalid index. Please provide a number.")
+            fmt.Println("Error: Invalid id. Please provide a number.")
 			return
 		}
 
-		if idx <= 0 {
-			fmt.Println("Error: Index must be a positive number.")
+        if id <= 0 {
+            fmt.Println("Error: Id must be a positive number.")
 			return
 		}
-		idx--
 
-		if err := todos.Delete(idx); err != nil {
+		if err := todos.Delete(id); err != nil {
 			fmt.Println("Error:", err)
 			return
 		}
@@ -109,8 +123,10 @@ func main() {
 		}
 		fmt.Println("Todo deleted.")
 
+	case "help":
+		PrintHelp()
 	default:
-		fmt.Println("Unreachable syntax")
+        fmt.Println("Unknown command. Use 'todo help' for usage.")
 	}
 
 }

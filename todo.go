@@ -9,41 +9,69 @@ type Todo struct {
 	Title      string    `json:"title"`
 	IsComplete bool      `json:"isCompleted"`
 	CreatedAt  time.Time `json:"createdAt"`
+	Id         int       `json:"id"`
 }
 
 type TodoList []Todo
 
 func (tds *TodoList) Add(title string) {
-	todo := Todo{
-		Title:      title,
-		IsComplete: false,
-		CreatedAt:  time.Now(),
-	}
-	*tds = append(*tds, todo)
+    nextId := tds.findNextId()
+    todo := Todo{
+        Title:      title,
+        IsComplete: false,
+        CreatedAt:  time.Now(),
+        Id:         nextId,
+    }
+
+    *tds = append(*tds, todo)
 }
 
-func (tds *TodoList) isValidIndex(index int) bool {
-	return index >= 0 && index < len(*tds)
+// findNextId returns the smallest positive integer not currently used as an ID.
+func (tds *TodoList) findNextId() int {
+    used := make(map[int]struct{}, len(*tds))
+    for _, t := range *tds {
+        used[t.Id] = struct{}{}
+    }
+    candidate := 1
+    for {
+        if _, exists := used[candidate]; !exists {
+            return candidate
+        }
+        candidate++
+    }
 }
 
-func (tds *TodoList) Delete(index int) error {
-	if index < 0 || index >= len(*tds) {
-		// Return an error instead of panicking
-		return fmt.Errorf("invalid index: %d", index+1) // +1 to show user 1-based
-	}
-
-	// This is the slice deletion logic
-	*tds = append((*tds)[:index], (*tds)[index+1:]...)
-	return nil
+func (tds *TodoList) findIndexById(id int) int {
+    for i := range *tds {
+        if (*tds)[i].Id == id {
+            return i
+        }
+    }
+    return -1
 }
 
-func (tds *TodoList) MarkComplete(index int) error {
-	if index < 0 || index >= len(*tds) {
-		return fmt.Errorf("invalid index: %d", index+1)
-	}
+func (tds *TodoList) Delete(id int) error {
+    if id <= 0 {
+        return fmt.Errorf("invalid id: %d", id)
+    }
+    idx := tds.findIndexById(id)
+    if idx == -1 {
+        return fmt.Errorf("todo with id %d not found", id)
+    }
+    *tds = append((*tds)[:idx], (*tds)[idx+1:]...)
+    return nil
+}
 
-	(*tds)[index].IsComplete = true // Or whatever your logic is
-	return nil
+func (tds *TodoList) MarkComplete(id int) error {
+    if id <= 0 {
+        return fmt.Errorf("invalid id: %d", id)
+    }
+    idx := tds.findIndexById(id)
+    if idx == -1 {
+        return fmt.Errorf("todo with id %d not found", id)
+    }
+    (*tds)[idx].IsComplete = true
+    return nil
 }
 
 func (t TodoList) PrintList(showActiveOnly bool) {
@@ -60,7 +88,7 @@ func (t TodoList) PrintList(showActiveOnly bool) {
 	// Print a separator line to deferentiate header from items
 	fmt.Println("---- ------------------------------------------------------------ -------")
 
-	for i, todo := range t {
+    for _, todo := range t {
 		// Skip completed tasks if showActiveOnly is true
 		if showActiveOnly && todo.IsComplete {
 			continue
@@ -70,10 +98,25 @@ func (t TodoList) PrintList(showActiveOnly bool) {
 		if todo.IsComplete {
 			status = "[X]"
 		}
-		// 1-based index for the user (i + 1)
-		id := i + 1
+        // Show the stable todo ID
+        id := todo.Id
 		itemFormat := "%4d %-60s %-7s\n"
 
 		fmt.Printf(itemFormat, id, todo.Title, status)
 	}
+}
+
+func PrintHelp() {
+	helpText := `Todo CLI Application
+	Usage:	 todo <command> [arguments]
+
+	Commands:
+		add <title>         Add a new todo with the specified title.
+		complete <id>       Mark the todo with the given id as completed.
+		delete <id>         Delete the todo with the given id.
+		list                List all todos (both completed and incomplete).
+		todos               List only incomplete todos.
+		help                Show this help message.`
+
+	fmt.Println(helpText)
 }
